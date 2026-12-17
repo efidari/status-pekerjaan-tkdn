@@ -34,7 +34,7 @@ label.chk{font-size:14px;cursor:pointer}
 <section id="home" class="card">
 <p><b>Komposisi resmi:</b> Manage/Lap/Dispute 15 &middot; Pajak &amp; Akuntansi Biaya 10 &middot; Pengenalan Barang Operasi 15 &middot; Permen ESDM 15/2013 10 &middot; PTK 007 Rev 5 10 &middot; Teori Perhitungan TKDN 40.</p>
 <p class="mut">Soal ditarik acak dari kumpulan pre-test resmi Bimtek 14 Desember 2026 dan simulasi Mei 2026. Jawaban tersimpan otomatis di browser ini (localStorage), halaman boleh ditutup dan dilanjutkan. Pembahasan muncul setelah submit; kunci ditandai <b>terkonfirmasi/dokumen</b> atau <b>simpulan materi</b> bila kunci resmi tidak ditampilkan sistem.</p>
-<div class="bar"><button id="startBtn">Mulai simulasi</button><span id="resumeInfo" class="mut"></span></div>
+<div class="bar"><button id="startBtn">Mulai simulasi 100 soal</button><button id="allBtn" class="sec">Kerjakan semua 303 soal pool</button><span id="resumeInfo" class="mut"></span></div>
 </section>
 <section id="quiz" hidden>
 <div class="card bar"><span id="prog"></span><span id="timer">90:00</span>
@@ -60,15 +60,15 @@ const PLAN=[["Manage, Lap, & Dispute TKDN",15],["Pajak & Akuntansi Biaya",10],["
 const LS="pretest-bimtek-v1";let S=null,tick=null;
 const $=id=>document.getElementById(id);
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function newAttempt(){const qs=[];for(const[sec,n]of PLAN){qs.push(...shuffle(POOL.filter(q=>q.section===sec)).slice(0,n))}
- return{qs,ans:{},flags:{},cur:0,ends:Date.now()+90*60*1000,done:false}}
+function newAttempt(all){let qs=[];if(all){for(const[sec]of PLAN){qs.push(...shuffle(POOL.filter(q=>q.section===sec)))}}else{for(const[sec,n]of PLAN){qs.push(...shuffle(POOL.filter(q=>q.section===sec)).slice(0,n))}}
+ return{qs,ans:{},flags:{},cur:0,ends:Date.now()+(all?270:90)*60*1000,done:false}}
 function save(){localStorage.setItem(LS,JSON.stringify(S))}
 function load(){try{return JSON.parse(localStorage.getItem(LS))}catch(e){return null}}
 function fmt(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
 function render(){
  $("home").hidden=true;$("result").hidden=true;$("quiz").hidden=false;
  const q=S.qs[S.cur];
- $("prog").textContent="Soal "+(S.cur+1)+" dari 100";
+ $("prog").textContent="Soal "+(S.cur+1)+" dari "+S.qs.length;
  $("secTag").textContent=q.section+" · "+q.src;
  $("stem").textContent=q.stem;
  $("flag").checked=!!S.flags[S.cur];
@@ -101,11 +101,12 @@ function finish(){if(!S||S.done)return;S.done=true;save();clearInterval(tick);
   h+="<p class='why'><b>"+q.label+":</b> "+q.why+"</p>";d.innerHTML=h;rv.appendChild(d)});
  window.scrollTo(0,0);
 }
+$("allBtn").onclick=()=>{S=newAttempt(true);save();render()};
 $("startBtn").onclick=()=>{const old=load();
  if(old&&!old.done&&old.ends>Date.now()){S=old}else{S=newAttempt();save()}render()};
 $("againBtn").onclick=()=>{S=newAttempt();save();render()};
 $("prevBtn").onclick=()=>{if(S.cur>0){S.cur--;save();render()}};
-$("nextBtn").onclick=()=>{if(S.cur<99){S.cur++;save();render()}};
+$("nextBtn").onclick=()=>{if(S.cur<S.qs.length-1){S.cur++;save();render()}};
 $("flag").onchange=e=>{S.flags[S.cur]=e.target.checked;save();render()};
 $("submitBtn").onclick=()=>{const n=Object.keys(S.ans).length;
  if(confirm("Submit sekarang? Terjawab "+n+"/100."))finish()};
