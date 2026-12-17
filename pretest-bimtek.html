@@ -76,10 +76,12 @@ function render(){
  for(const k of ["A","B","C","D"]){const b=document.createElement("button");b.className="opt"+(S.ans[S.cur]===k?" sel":"");
   b.textContent=k+". "+q.options[k];b.onclick=()=>{S.ans[S.cur]=k;save();render()};box.appendChild(b)}
  const map=$("map");map.innerHTML="";
- S.qs.forEach((_,i)=>{const b=document.createElement("button");b.textContent=i+1;
+ let lastSec=null;
+ S.qs.forEach((qq,i)=>{if(qq.section!==lastSec){lastSec=qq.section;const hd=document.createElement("div");hd.style.cssText="grid-column:1/-1;font-weight:700;margin-top:8px";const tot=S.qs.filter(x=>x.section===qq.section).length;hd.textContent=qq.section+" ("+tot+" soal)";map.appendChild(hd)}
+  const b=document.createElement("button");b.textContent=i+1;
   if(S.ans[i])b.classList.add("ans");if(S.flags[i])b.classList.add("flag");if(i===S.cur)b.classList.add("cur");
   b.onclick=()=>{S.cur=i;save();render()};map.appendChild(b)});
- $("answeredInfo").textContent="Terjawab "+Object.keys(S.ans).length+"/100 · Ragu "+Object.keys(S.flags).filter(k=>S.flags[k]).length;
+ $("answeredInfo").textContent="Terjawab "+Object.keys(S.ans).length+"/"+S.qs.length · Ragu "+Object.keys(S.flags).filter(k=>S.flags[k]).length;
  $("prevBtn").disabled=S.cur===0;$("nextBtn").disabled=S.cur===99;
  clearInterval(tick);const upd=()=>{const left=S.ends-Date.now();$("timer").textContent=fmt(left);
   $("timer").className=left<5*60*1000?"low":"";if(left<=0){clearInterval(tick);finish()}};
