@@ -34,7 +34,9 @@ label.chk{font-size:14px;cursor:pointer}
 <section id="home" class="card">
 <p><b>Komposisi resmi:</b> Manage/Lap/Dispute 15 &middot; Pajak &amp; Akuntansi Biaya 10 &middot; Pengenalan Barang Operasi 15 &middot; Permen ESDM 15/2013 10 &middot; PTK 007 Rev 5 10 &middot; Teori Perhitungan TKDN 40.</p>
 <p class="mut">Soal ditarik acak dari kumpulan pre-test resmi Bimtek 14 Desember 2026 dan simulasi Mei 2026. Jawaban tersimpan otomatis di browser ini (localStorage), halaman boleh ditutup dan dilanjutkan. Pembahasan muncul setelah submit; kunci ditandai <b>terkonfirmasi/dokumen</b> atau <b>simpulan materi</b> bila kunci resmi tidak ditampilkan sistem.</p>
-<div class="bar"><button id="startBtn">Mulai simulasi 100 soal</button><button id="allBtn" class="sec">Kerjakan semua 303 soal pool</button><button id="extraBtn" class="sec">26 soal tanpa kunci indikator</button><span id="resumeInfo" class="mut"></span></div>
+<p style="margin-top:16px"><b>Latihan per topik</b> <span class="mut">(skor per topik, semua soal pool topik itu)</span></p>
+<div class="bar" id="topicBtns" style="justify-content:flex-start"></div>
+<div class="bar" style="margin-top:16px"><button id="startBtn">Mulai simulasi 100 soal</button><button id="allBtn" class="sec">Kerjakan semua 303 soal pool</button><button id="extraBtn" class="sec">26 soal tanpa kunci indikator</button><span id="resumeInfo" class="mut"></span></div>
 </section>
 <section id="quiz" hidden>
 <div class="card bar"><span id="prog"></span><span id="timer">90:00</span>
@@ -82,27 +84,29 @@ function render(){
   if(S.ans[i])b.classList.add("ans");if(S.flags[i])b.classList.add("flag");if(i===S.cur)b.classList.add("cur");
   b.onclick=()=>{S.cur=i;save();render()};map.appendChild(b)});
  $("answeredInfo").textContent="Terjawab "+Object.keys(S.ans).length+"/"+S.qs.length+" · Ragu "+Object.keys(S.flags).filter(k=>S.flags[k]).length;
- $("prevBtn").disabled=S.cur===0;$("nextBtn").disabled=S.cur===99;
+ $("prevBtn").disabled=S.cur===0;$("nextBtn").disabled=S.cur===S.qs.length-1;
  clearInterval(tick);const upd=()=>{const left=S.ends-Date.now();$("timer").textContent=fmt(left);
   $("timer").className=left<5*60*1000?"low":"";if(left<=0){clearInterval(tick);finish()}};
  upd();tick=setInterval(upd,1000);
 }
 function finish(){if(!S||S.done)return;S.done=true;save();clearInterval(tick);
  $("quiz").hidden=true;$("home").hidden=true;$("result").hidden=false;
+ const secs=[...new Set(S.qs.map(q=>q.section))];
  let rows="",allPass=true,tot=0;
- for(const[sec,n]of PLAN){let c=0;S.qs.forEach((q,i)=>{if(q.section===sec&&S.ans[i]===q.key)c++});
+ for(const sec of secs){let c=0,n=0;S.qs.forEach((q,i)=>{if(q.section===sec){n++;if(S.ans[i]===q.key)c++}});
   tot+=c;const pct=Math.round(c/n*1000)/10,ok=pct>=70;if(!ok)allPass=false;
   rows+="<tr><td>"+sec+"</td><td>"+c+"/"+n+"</td><td>"+pct+"%</td><td class='"+(ok?"pass":"fail")+"'>"+(ok?"Lulus":"Di bawah 70")+"</td></tr>"}
- $("verdict").textContent=(allPass?"Lulus semua mata pelajaran":"Belum lulus semua mata pelajaran")+" — total "+tot+"/100";
+ $("verdict").textContent=(allPass?"Lulus semua mata pelajaran":"Belum lulus semua mata pelajaran")+" \u2014 total "+tot+"/"+S.qs.length;
  $("scoreTable").innerHTML="<table><tr><th>Mata pelajaran</th><th>Benar</th><th>Nilai</th><th>Status</th></tr>"+rows+"</table>";
  const rv=$("review");rv.innerHTML="<h3>Pembahasan</h3>";
  S.qs.forEach((q,i)=>{const d=document.createElement("div");d.className="card";
   let h="<span class='sec-tag'>"+(i+1)+". "+q.section+"</span><p>"+q.stem+"</p>";
   for(const k of ["A","B","C","D"]){const cls=k===q.key?"opt right":(S.ans[i]===k?"opt wrong":"opt");
-   h+="<div class='"+cls+"'>"+k+". "+q.options[k]+(k===q.key?" ✓ kunci":"")+(S.ans[i]===k&&k!==q.key?" ✗ jawabanmu":"")+"</div>"}
+   h+="<div class='"+cls+"'>"+k+". "+q.options[k]+(k===q.key?" \u2713 kunci":"")+(S.ans[i]===k&&k!==q.key?" \u2717 jawabanmu":"")+"</div>"}
   h+="<p class='why'><b>"+q.label+":</b> "+q.why+"</p>";d.innerHTML=h;rv.appendChild(d)});
  window.scrollTo(0,0);
 }
+for(const[sec]of PLAN){const n=POOL.filter(q=>q.section===sec).length;const b=document.createElement("button");b.className="sec";b.textContent=sec+" ("+n+" soal)";b.onclick=()=>{const qs=shuffle(POOL.filter(q=>q.section===sec));S={qs,ans:{},flags:{},cur:0,ends:Date.now()+Math.max(20,n*2)*60*1000,done:false};save();render()};$("topicBtns").appendChild(b)}
 $("allBtn").onclick=()=>{S=newAttempt(true);save();render()};
 $("extraBtn").onclick=()=>{const qs=shuffle(POOL.filter(q=>q.section==="Soal Tanpa Kunci Indikator Hijau"));S={qs,ans:{},flags:{},cur:0,ends:Date.now()+60*60*1000,done:false};save();render()};
 $("startBtn").onclick=()=>{const old=load();
@@ -112,7 +116,7 @@ $("prevBtn").onclick=()=>{if(S.cur>0){S.cur--;save();render()}};
 $("nextBtn").onclick=()=>{if(S.cur<S.qs.length-1){S.cur++;save();render()}};
 $("flag").onchange=e=>{S.flags[S.cur]=e.target.checked;save();render()};
 $("submitBtn").onclick=()=>{const n=Object.keys(S.ans).length;
- if(confirm("Submit sekarang? Terjawab "+n+"/100."))finish()};
+ if(confirm("Submit sekarang? Terjawab "+n+"/"+S.qs.length+"."))finish()};
 (function(){const old=load();if(old&&!old.done&&old.ends>Date.now()){
  $("startBtn").textContent="Lanjutkan simulasi";
  $("resumeInfo").textContent="Ada percobaan tersimpan: terjawab "+Object.keys(old.ans).length+"/100, sisa waktu "+fmt(old.ends-Date.now())+"."}})();
